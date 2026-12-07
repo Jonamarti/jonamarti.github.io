@@ -7,7 +7,6 @@ description: Plant blog - aplicación full stack con MongoDB, Node/Express y Rea
 image: ../../../assets/plantblog.webp
 animated: true
 imageAlt: Animación de la aplicación Plant blog
-repo: https://github.com/Jonamarti/PlantBlog
 tags: [React, Node.js, Express, MongoDB]
 areas: [web, tinkering]
 order: 1

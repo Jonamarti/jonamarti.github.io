@@ -8,7 +8,6 @@ description: Plant blog - full stack app with MongoDB, Node/Express and React th
 image: ../../../assets/plantblog.webp
 animated: true
 imageAlt: Plant blog demo animation
-repo: https://github.com/Jonamarti/PlantBlog
 tags: [React, Node.js, Express, MongoDB]
 areas: [web, tinkering]
 order: 1

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openNav } from './nav';
 
 const visibleCards = (page: import('@playwright/test').Page) => page.locator('.projects article:visible');
 
@@ -8,7 +9,7 @@ test.describe('project filter', () => {
 		await expect(visibleCards(page)).toHaveCount(12);
 
 		await page.getByRole('link', { name: 'Tinkering', exact: true }).click();
-		await expect(visibleCards(page)).toHaveCount(4);
+		await expect(visibleCards(page)).toHaveCount(5);
 		await expect(page).toHaveURL(/\?area=tinkering$/);
 
 		await page.getByRole('link', { name: 'All', exact: true }).click();
@@ -60,6 +61,20 @@ test.describe('project filter', () => {
 		await expect(badges).toHaveCount(2);
 		await badges.first().click();
 		await expect(page).toHaveURL(/\/areas\/electronics\/$/);
+	});
+
+	test('switching languages preserves the selected area', async ({ page }) => {
+		await page.goto('/projects/?area=tinkering');
+		await expect(visibleCards(page)).toHaveCount(5);
+		await openNav(page);
+		await page.getByRole('link', { name: 'Ver en español' }).click();
+		await expect(page).toHaveURL(/\/es\/projects\/\?area=tinkering$/);
+		await expect(visibleCards(page)).toHaveCount(5);
+		await page.getByRole('link', { name: 'Cacharreo', exact: true }).click();
+		await openNav(page);
+		await page.getByRole('link', { name: 'View in English' }).click();
+		await expect(page).toHaveURL(/\/projects\/\?area=tinkering$/);
+		await expect(visibleCards(page)).toHaveCount(5);
 	});
 
 	test('the spanish filter works on the spanish routes', async ({ page }) => {

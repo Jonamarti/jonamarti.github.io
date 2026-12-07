@@ -52,8 +52,8 @@ const person = {
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 		<title>{title}</title>
 		<meta name="description" content={description} />
-		<link rel="canonical" href={canonical} />
-		{alternates.map((alt) => <link rel="alternate" hreflang={alt.hreflang} href={alt.href} />)}
+		{swapHref ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+		{!swapHref && alternates.map((alt) => <link rel="alternate" hreflang={alt.hreflang} href={alt.href} />)}
 		<link rel="alternate" type="application/rss+xml" title="Jon A. Martiarena" href={localizePath('/rss.xml', lang)} />
 
 		<meta property="og:title" content={title} />
