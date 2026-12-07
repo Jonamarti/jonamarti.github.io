@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 
 // Short phases keep the run quick; the state machine does not care about the durations.
 async function configure(page: Page, values: { rounds: number; work: number; rest: number; prepare: number }) {
+	await page.clock.install();
 	await page.goto('/projects/round-timer/');
 	await page.locator('input[name=sound]').uncheck();
 	for (const [name, value] of Object.entries(values)) {
@@ -22,31 +23,37 @@ test.describe('round timer', () => {
 	});
 
 	test('walks prepare, round, rest, round, finished', async ({ page }) => {
-		await configure(page, { rounds: 2, work: 2, rest: 2, prepare: 2 });
+		await configure(page, { rounds: 2, work: 5, rest: 5, prepare: 5 });
 		await page.click('[data-toggle]');
 
 		await expect(phase(page)).toHaveText('Get ready');
 		await expect(round(page)).toHaveText('Round 1 of 2');
 
-		await expect(phase(page)).toHaveText('Round', { timeout: 4000 });
-		await expect(phase(page)).toHaveText('Rest', { timeout: 4000 });
+		await page.clock.runFor(5000);
+		await expect(phase(page)).toHaveText('Round');
+		await page.clock.runFor(5000);
+		await expect(phase(page)).toHaveText('Rest');
 		await expect(round(page)).toHaveText('Round 1 of 2');
 
-		await expect(phase(page)).toHaveText('Round', { timeout: 4000 });
+		await page.clock.runFor(5000);
+		await expect(phase(page)).toHaveText('Round');
 		await expect(round(page)).toHaveText('Round 2 of 2');
 
-		await expect(phase(page)).toHaveText('Finished', { timeout: 4000 });
+		await page.clock.runFor(5000);
+		await expect(phase(page)).toHaveText('Finished');
 		await expect(clock(page)).toHaveText('00:00');
 	});
 
 	test('zero rest runs the rounds back to back', async ({ page }) => {
-		await configure(page, { rounds: 2, work: 2, rest: 0, prepare: 0 });
+		await configure(page, { rounds: 2, work: 5, rest: 0, prepare: 0 });
 		await page.click('[data-toggle]');
 
 		await expect(phase(page)).toHaveText('Round');
 		await expect(round(page)).toHaveText('Round 1 of 2');
-		await expect(round(page)).toHaveText('Round 2 of 2', { timeout: 4000 });
-		await expect(phase(page)).toHaveText('Finished', { timeout: 4000 });
+		await page.clock.runFor(5000);
+		await expect(round(page)).toHaveText('Round 2 of 2');
+		await page.clock.runFor(5000);
+		await expect(phase(page)).toHaveText('Finished');
 	});
 
 	test('pause holds the clock and resume carries on', async ({ page }) => {
@@ -68,7 +75,7 @@ test.describe('round timer', () => {
 	});
 
 	test('reset goes back to idle', async ({ page }) => {
-		await configure(page, { rounds: 3, work: 45, rest: 15, prepare: 3 });
+		await configure(page, { rounds: 3, work: 45, rest: 15, prepare: 5 });
 		await page.click('[data-toggle]');
 		await expect(phase(page)).toHaveText('Get ready');
 
@@ -89,16 +96,42 @@ test.describe('round timer', () => {
 		await expect(clock(page)).toHaveText('02:00');
 	});
 
+	test('a suspended tab catches up across multiple phases', async ({ page }) => {
+		await configure(page, { rounds: 3, work: 10, rest: 5, prepare: 5 });
+		await page.click('[data-toggle]');
+		await page.clock.fastForward(23000);
+		await expect(phase(page)).toHaveText('Round');
+		await expect(round(page)).toHaveText('Round 2 of 3');
+		await expect(clock(page)).toHaveText('00:07');
+		await page.clock.fastForward(30000);
+		await expect(phase(page)).toHaveText('Finished');
+	});
+
+	test('invalid settings cannot start a session', async ({ page }) => {
+		await configure(page, { rounds: 100, work: 5, rest: 0, prepare: 0 });
+		await page.click('[data-toggle]');
+		await expect(phase(page)).toHaveText('Ready');
+		await page.fill('input[name=rounds]', '1');
+		await page.fill('input[name=work]', '-5');
+		await page.click('[data-toggle]');
+		await expect(phase(page)).toHaveText('Ready');
+		await page.fill('input[name=work]', '5');
+		await page.click('[data-toggle]');
+		await expect(phase(page)).toHaveText('Round');
+	});
+
 	test('the spanish page drives the same machine', async ({ page }) => {
+		await page.clock.install();
 		await page.goto('/es/projects/round-timer/');
 		await page.locator('input[name=sound]').uncheck();
 		await page.fill('input[name=prepare]', '0');
-		await page.fill('input[name=work]', '2');
+		await page.fill('input[name=work]', '5');
 		await page.fill('input[name=rounds]', '1');
 		await page.click('[data-toggle]');
 
 		await expect(phase(page)).toHaveText('Asalto');
 		await expect(round(page)).toHaveText('Asalto 1 de 1');
-		await expect(phase(page)).toHaveText('Terminado', { timeout: 4000 });
+		await page.clock.runFor(5000);
+		await expect(phase(page)).toHaveText('Terminado');
 	});
 });

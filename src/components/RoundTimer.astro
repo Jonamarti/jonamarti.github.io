@@ -48,7 +48,7 @@ const fields = [
 							{field.label}
 							{field.unit && <small> ({field.unit})</small>}
 						</span>
-						<input type="number" name={field.name} value={field.value} min={field.min} max={field.max} step={field.step} />
+						<input type="number" name={field.name} value={field.value} min={field.min} max={field.max} step={field.step} required />
 					</label>
 				))
 			}
@@ -86,14 +86,21 @@ const fields = [
 
 		function settings() {
 			const data = new FormData(form);
+			function read(name: string) {
+				const field = form.elements.namedItem(name) as HTMLInputElement;
+				const value = field.validity.valid ? field.valueAsNumber : Number(field.defaultValue);
+				return Number.isFinite(value) ? value : Number(field.defaultValue);
+			}
 			return {
-				rounds: Number(data.get('rounds')) || 1,
-				work: Number(data.get('work')) || 1,
-				rest: Number(data.get('rest')) || 0,
-				prepare: Number(data.get('prepare')) || 0,
+				rounds: read('rounds'),
+				work: read('work'),
+				rest: read('rest'),
+				prepare: read('prepare'),
 				sound: data.get('sound') === 'on',
 			};
 		}
+
+		let session: ReturnType<typeof settings> | undefined;
 
 		function restore() {
 			try {
@@ -102,9 +109,12 @@ const fields = [
 					const field = form.elements.namedItem(name);
 					if (!(field instanceof HTMLInputElement)) continue;
 					if (field.type === 'checkbox') {
-						field.checked = Boolean(value);
+						if (typeof value === 'boolean') field.checked = value;
 					} else {
-						field.value = String(value);
+						if (typeof value === 'number') {
+							field.value = String(value);
+							if (!field.validity.valid) field.value = field.defaultValue;
+						}
 					}
 				}
 			} catch {
@@ -113,7 +123,11 @@ const fields = [
 		}
 
 		function persist() {
-			localStorage.setItem(storageKey, JSON.stringify(settings()));
+			try {
+				localStorage.setItem(storageKey, JSON.stringify(settings()));
+			} catch {
+				// Storage may be disabled or full; the timer remains usable.
+			}
 		}
 
 		function beep(frequency: number, duration: number) {
@@ -137,7 +151,7 @@ const fields = [
 		}
 
 		function paint(secondsLeft: number) {
-			const { rounds } = settings();
+			const { rounds } = session ?? settings();
 			clockEl.textContent = format(secondsLeft);
 			timer.dataset.phaseName = phase;
 
@@ -153,8 +167,8 @@ const fields = [
 			}
 		}
 
-		function enter(next: Phase) {
-			const config = settings();
+		function enter(next: Phase, startAt: number) {
+			const config = session ?? settings();
 			phase = next;
 
 			if (next === 'done') {
@@ -166,42 +180,44 @@ const fields = [
 			}
 
 			const length = next === 'prepare' ? config.prepare : next === 'work' ? config.work : config.rest;
-			endsAt = Date.now() + length * 1000;
-			beep(next === 'work' ? 880 : 440, 0.35);
-			paint(length);
+			endsAt = startAt + length * 1000;
+			lastWhole = -1;
 		}
 
 		function advance() {
-			const config = settings();
-			if (phase === 'prepare') return enter('work');
+			const config = session ?? settings();
+			if (phase === 'prepare') return enter('work', endsAt);
 			if (phase === 'work') {
-				if (round >= config.rounds) return enter('done');
+				if (round >= config.rounds) return enter('done', endsAt);
 				if (config.rest === 0) {
 					round++;
-					return enter('work');
+					return enter('work', endsAt);
 				}
-				return enter('rest');
+				return enter('rest', endsAt);
 			}
 			if (phase === 'rest') {
 				round++;
-				return enter('work');
+				return enter('work', endsAt);
 			}
 		}
 
 		let lastWhole = -1;
 
 		function tick() {
-			const secondsLeft = (endsAt - Date.now()) / 1000;
+			const now = Date.now();
+			let transitioned = false;
+			while (now >= endsAt) {
+				advance();
+				if (!running()) return;
+				transitioned = true;
+			}
+			const secondsLeft = (endsAt - now) / 1000;
 			const whole = Math.ceil(secondsLeft);
+			if (transitioned) beep(phase === 'work' ? 880 : 440, 0.35);
 
 			if (whole !== lastWhole) {
 				lastWhole = whole;
 				if (whole > 0 && whole <= 3) beep(660, 0.12);
-			}
-
-			if (secondsLeft <= 0) {
-				advance();
-				return;
 			}
 
 			paint(secondsLeft);
@@ -224,16 +240,22 @@ const fields = [
 
 		toggleEl.addEventListener('click', () => {
 			if (running()) {
-				remaining = endsAt - Date.now();
+				tick();
+				if (!running()) return;
+				remaining = Math.max(0, endsAt - Date.now());
 				stop();
 				toggleEl.textContent = labels.resume!;
 				return;
 			}
 
 			if (phase === 'idle' || phase === 'done') {
+				if (!form.reportValidity()) return;
+				session = settings();
 				round = 1;
 				lastWhole = -1;
-				enter(settings().prepare > 0 ? 'prepare' : 'work');
+				enter(session.prepare > 0 ? 'prepare' : 'work', Date.now());
+				beep(session.prepare > 0 ? 440 : 880, 0.35);
+				paint((endsAt - Date.now()) / 1000);
 			} else {
 				endsAt = Date.now() + remaining;
 			}
@@ -245,14 +267,16 @@ const fields = [
 		resetEl.addEventListener('click', () => {
 			stop();
 			phase = 'idle';
+			session = undefined;
 			round = 1;
 			lastWhole = -1;
 			toggleEl.textContent = labels.start!;
 			paint(settings().work);
 		});
 
+		form.addEventListener('submit', (event) => event.preventDefault());
 		form.addEventListener('change', () => {
-			persist();
+			if (form.checkValidity()) persist();
 			if (!running() && phase === 'idle') paint(settings().work);
 		});
 
