@@ -88,21 +88,11 @@ const swapUrl = swapHref ?? localizePath(stripLangPrefix(here), otherLang(lang))
 		<li><a href={blogIndex} class={inBlog ? 'activePage' : undefined}>{t('nav.blog')}</a></li>
 
 		<li class="nav-end"><a href={about} class={isCurrent(about) ? 'activePage' : undefined}>{t('nav.about')}</a></li>
-		<li class="nav-end"><a href={swapUrl} lang={otherLang(lang)} hreflang={otherLang(lang)} data-language-switch>{t('nav.language')}</a></li>
+		<li class="nav-end"><a href={swapUrl} lang={otherLang(lang)} hreflang={otherLang(lang)}>{t('nav.language')}</a></li>
 	</ul>
 </nav>
 
 <script>
-	const languageSwitch = document.querySelector<HTMLAnchorElement>('[data-language-switch]');
-	if (languageSwitch) {
-		const area = new URLSearchParams(window.location.search).get('area');
-		if (area) {
-			const url = new URL(languageSwitch.href);
-			url.searchParams.set('area', area);
-			languageSwitch.href = url.href;
-		}
-	}
-
 	const hamburger = document.getElementById('hamburger');
 	const navMenu = document.getElementById('nav-menu');
 	const dropdowns = Array.from(document.querySelectorAll<HTMLElement>('.dropdown'));

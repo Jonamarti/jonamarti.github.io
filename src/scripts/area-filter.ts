@@ -37,13 +37,14 @@ export function initAreaFilter(cardSelector: string) {
 				url.searchParams.delete('area');
 			}
 			history.replaceState(null, '', url);
-			const languageSwitch = document.querySelector<HTMLAnchorElement>('[data-language-switch]');
-			if (languageSwitch) {
-				const target = new URL(languageSwitch.href);
-				if (area) target.searchParams.set('area', area);
-				else target.searchParams.delete('area');
-				languageSwitch.href = target.href;
-			}
+		}
+
+		const languageSwitch = document.querySelector<HTMLAnchorElement>('#nav-menu a[hreflang]');
+		if (languageSwitch) {
+			const target = new URL(languageSwitch.href);
+			if (area) target.searchParams.set('area', area);
+			else target.searchParams.delete('area');
+			languageSwitch.href = target.href;
 		}
 	}
 
