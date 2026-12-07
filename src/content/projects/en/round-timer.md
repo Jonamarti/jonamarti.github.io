@@ -7,7 +7,7 @@ description: Round timer - a configurable interval timer for training, with roun
 image: ../../../assets/roundtimer.png
 imageAlt: The round timer counting down a round
 tags: [TypeScript, Web Audio, Local storage, PWA]
-areas: [martial-arts, web]
+areas: [martial-arts, web, tinkering]
 order: 8
 widget: round-timer
 longform: true

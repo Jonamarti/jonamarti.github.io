@@ -8,7 +8,7 @@ test.describe('project filter', () => {
 		await expect(visibleCards(page)).toHaveCount(12);
 
 		await page.getByRole('link', { name: 'Tinkering', exact: true }).click();
-		await expect(visibleCards(page)).toHaveCount(4);
+		await expect(visibleCards(page)).toHaveCount(5);
 		await expect(page).toHaveURL(/\?area=tinkering$/);
 
 		await page.getByRole('link', { name: 'All', exact: true }).click();

@@ -7,7 +7,7 @@ summary: >-
 description: Conversor de números - conversión entre base 2, 10 y 16 en JavaScript sin frameworks, con un pipeline de CI con Cypress sobre Docker y Nginx.
 image: ../../../assets/numconv.png
 imageAlt: Captura del conversor de números
-repo: https://github.com/Jonamarti/NumConverter
+repo: https://github.com/Jonamarti/NumberConverter
 demo: https://jonamarti.github.io/NumberConverter/script/index.html
 demoLabel: Conversor de números
 tags: [JavaScript, Cypress, Docker, Nginx, CI]
